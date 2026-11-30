@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+pyodbc
+pydantic-settings
+pytest
+httpx

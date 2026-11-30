@@ -1,0 +1,57 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: #1f2933;
+  background: #f4f6f8;
+  --accent: #2f855a;
+  --border: #dde3e9;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.container { max-width: 960px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+header h1 { margin: 0; color: var(--accent); }
+h2 { margin-top: 0; font-size: 1.1rem; }
+.muted { color: #6b7785; }
+.small { font-size: 0.8rem; }
+
+.error {
+  background: #fdecea; color: #a12622; border: 1px solid #f5c2c0;
+  padding: 0.75rem 1rem; border-radius: 8px; margin: 1rem 0;
+}
+
+.cards {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem; margin: 1.5rem 0;
+}
+.card {
+  background: white; border: 1px solid var(--border); border-radius: 10px;
+  padding: 1rem; display: flex; flex-direction: column; gap: 0.25rem;
+}
+.card.total { background: var(--accent); color: white; border-color: var(--accent); }
+.card .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8; }
+.card .value { font-size: 1.4rem; font-weight: 600; }
+
+.panel {
+  background: white; border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.25rem; margin-bottom: 1.5rem;
+}
+
+.entry-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0.5rem; }
+.entry-form .notes { grid-column: 1 / 4; }
+input, button { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; }
+input { border: 1px solid var(--border); }
+button { background: var(--accent); color: white; border: none; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.link { background: none; color: #a12622; padding: 0; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 0.8rem; text-transform: uppercase; color: #6b7785; }
+.num { text-align: right; }
+.tag { background: #e6f4ea; color: var(--accent); padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.85rem; }
+
+@media (max-width: 640px) {
+  .entry-form { grid-template-columns: 1fr; }
+  .entry-form .notes { grid-column: auto; }
+}
