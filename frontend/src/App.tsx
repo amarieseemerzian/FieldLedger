@@ -1,173 +1,206 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, type CategorySummary, type Entry, type EntryInput } from './api'
-
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-
-function today() {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-const emptyForm = (): EntryInput => ({
-  title: '',
-  amount: '',
-  category: '',
-  occurred_on: today(),
-  notes: '',
-})
+import { useCallback, useEffect, useState } from 'react'
+import {
+  api,
+  type CategorySummary,
+  type Entry,
+  type EntryInput,
+  type JobSite,
+  type JobSiteInput,
+} from './api'
+import EntryForm from './components/EntryForm'
+import JobSiteList from './components/JobSiteList'
+import { money } from './format'
 
 export default function App() {
+  const [sites, setSites] = useState<JobSite[]>([])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   const [entries, setEntries] = useState<Entry[]>([])
   const [summary, setSummary] = useState<CategorySummary[]>([])
-  const [form, setForm] = useState<EntryInput>(emptyForm)
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
 
-  async function refresh() {
+  const selectedSite = sites.find((s) => s.id === selectedId) ?? null
+  const siteName = (id: number) => sites.find((s) => s.id === id)?.name ?? `#${id}`
+
+  const refresh = useCallback(async () => {
     try {
-      const [e, s] = await Promise.all([api.listEntries(), api.summary()])
+      const siteFilter = selectedId ?? undefined
+      const [s, e, sum] = await Promise.all([
+        api.listJobSites(),
+        api.listEntries(siteFilter),
+        api.summary(siteFilter),
+      ])
+      setSites(s)
       setEntries(e)
-      setSummary(s)
+      setSummary(sum)
       setError(null)
     } catch (err) {
       setError(`Could not reach the API (${(err as Error).message}). Is the backend running?`)
     }
-  }
+  }, [selectedId])
 
   useEffect(() => {
+    // Loads data from the API; state is only set after the requests resolve.
+    // oxlint-disable-next-line react/set-state-in-effect
     refresh()
-  }, [])
+  }, [refresh])
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    setSaving(true)
+  // Wraps an action so failures show in the error banner and data reloads on success.
+  // Returns true if the action succeeded.
+  async function run(action: () => Promise<unknown>, failMessage: string) {
     try {
-      await api.createEntry({ ...form, notes: form.notes || null })
-      setForm({ ...emptyForm(), occurred_on: form.occurred_on })
-      await refresh()
+      await action()
     } catch (err) {
-      setError(`Could not save entry: ${(err as Error).message}`)
-    } finally {
-      setSaving(false)
+      setError(`${failMessage}: ${(err as Error).message}`)
+      return false
     }
+    await refresh()
+    return true
   }
 
-  async function handleDelete(id: number) {
-    try {
-      await api.deleteEntry(id)
-      await refresh()
-    } catch (err) {
-      setError(`Could not delete entry: ${(err as Error).message}`)
-    }
+  function createSite(data: JobSiteInput) {
+    return run(async () => {
+      const site = await api.createJobSite(data)
+      setSelectedId(site.id)
+    }, 'Could not add job site')
   }
 
-  const grandTotal = summary.reduce((sum, s) => sum + Number(s.total), 0)
+  async function toggleSiteStatus(site: JobSite) {
+    const { name, client, address } = site
+    const status = site.status === 'active' ? 'completed' : 'active'
+    await run(
+      () => api.updateJobSite(site.id, { name, client, address, status }),
+      'Could not update job site',
+    )
+  }
+
+  async function deleteSite(site: JobSite) {
+    if (!confirm(`Delete job site "${site.name}"?`)) return
+    await run(async () => {
+      await api.deleteJobSite(site.id)
+      setSelectedId(null)
+    }, 'Could not delete job site')
+  }
+
+  const createEntry = (data: EntryInput) =>
+    run(() => api.createEntry(data), 'Could not save expense')
+
+  const deleteEntry = (id: number) =>
+    run(() => api.deleteEntry(id), 'Could not delete expense')
+
+  const total = summary.reduce((sum, s) => sum + Number(s.total), 0)
 
   return (
-    <main className="container">
-      <header>
-        <h1>FieldLedger</h1>
-        <p className="muted">Track every expense in one place.</p>
-      </header>
+    <div className="layout">
+      <JobSiteList
+        sites={sites}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        onCreate={createSite}
+      />
 
-      {error && <div className="error">{error}</div>}
-
-      <section className="cards">
-        <div className="card total">
-          <span className="label">Total</span>
-          <span className="value">{money.format(grandTotal)}</span>
-        </div>
-        {summary.map((s) => (
-          <div className="card" key={s.category}>
-            <span className="label">{s.category}</span>
-            <span className="value">{money.format(Number(s.total))}</span>
-            <span className="muted">
-              {s.count} {s.count === 1 ? 'entry' : 'entries'}
-            </span>
+      <main className="content">
+        <header className="page-header">
+          <div>
+            <p className="eyebrow">FieldLedger</p>
+            <h1>{selectedSite ? selectedSite.name : 'All job sites'}</h1>
+            {selectedSite && (
+              <p className="muted">
+                {[selectedSite.client, selectedSite.address].filter(Boolean).join(' · ') ||
+                  'No client or address yet'}
+              </p>
+            )}
           </div>
-        ))}
-      </section>
+          {selectedSite && (
+            <div className="header-actions">
+              <button className="secondary" onClick={() => toggleSiteStatus(selectedSite)}>
+                {selectedSite.status === 'active' ? 'Mark completed' : 'Reopen site'}
+              </button>
+              {selectedSite.entry_count === 0 && (
+                <button className="danger" onClick={() => deleteSite(selectedSite)}>
+                  Delete site
+                </button>
+              )}
+            </div>
+          )}
+        </header>
 
-      <section className="panel">
-        <h2>New entry</h2>
-        <form onSubmit={handleSubmit} className="entry-form">
-          <input
-            required
-            placeholder="Title"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-          />
-          <input
-            required
-            type="number"
-            step="0.01"
-            placeholder="Amount"
-            value={form.amount}
-            onChange={(e) => setForm({ ...form, amount: e.target.value })}
-          />
-          <input
-            required
-            placeholder="Category"
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-          />
-          <input
-            required
-            type="date"
-            value={form.occurred_on}
-            onChange={(e) => setForm({ ...form, occurred_on: e.target.value })}
-          />
-          <input
-            className="notes"
-            placeholder="Notes (optional)"
-            value={form.notes ?? ''}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })}
-          />
-          <button type="submit" disabled={saving}>
-            {saving ? 'Saving...' : 'Add entry'}
-          </button>
-        </form>
-      </section>
-
-      <section className="panel">
-        <h2>Entries</h2>
-        {entries.length === 0 ? (
-          <p className="muted">No entries yet. Add your first one above.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Title</th>
-                <th>Category</th>
-                <th className="num">Amount</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((e) => (
-                <tr key={e.id}>
-                  <td>{e.occurred_on}</td>
-                  <td>
-                    {e.title}
-                    {e.notes && <div className="muted small">{e.notes}</div>}
-                  </td>
-                  <td>
-                    <span className="tag">{e.category}</span>
-                  </td>
-                  <td className="num">{money.format(Number(e.amount))}</td>
-                  <td className="num">
-                    <button className="link" onClick={() => handleDelete(e.id)}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {error && (
+          <div className="error">
+            {error}
+            <button className="link" onClick={() => setError(null)}>
+              Dismiss
+            </button>
+          </div>
         )}
-      </section>
-    </main>
+
+        <section className="cards">
+          <div className="card total">
+            <span className="label">Total cost</span>
+            <span className="value">{money(total)}</span>
+          </div>
+          {summary.map((s) => (
+            <div className="card" key={s.category}>
+              <span className="label">{s.category}</span>
+              <span className="value">{money(s.total)}</span>
+              <span className="muted">
+                {s.count} {s.count === 1 ? 'expense' : 'expenses'}
+              </span>
+            </div>
+          ))}
+        </section>
+
+        {selectedSite?.status !== 'completed' && (
+          <section className="panel">
+            <h2>Log an expense</h2>
+            {sites.some((s) => s.status === 'active') ? (
+              <EntryForm sites={sites} selectedSiteId={selectedId} onCreate={createEntry} />
+            ) : (
+              <p className="muted">Add an active job site first, using "+ New" on the left.</p>
+            )}
+          </section>
+        )}
+
+        <section className="panel">
+          <h2>Expenses</h2>
+          {entries.length === 0 ? (
+            <p className="muted">No expenses yet.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Item</th>
+                  {selectedId === null && <th>Job site</th>}
+                  <th>Category</th>
+                  <th className="num">Amount</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((e) => (
+                  <tr key={e.id}>
+                    <td>{e.occurred_on}</td>
+                    <td>
+                      {e.title}
+                      {e.notes && <div className="muted small">{e.notes}</div>}
+                    </td>
+                    {selectedId === null && <td>{siteName(e.job_site_id)}</td>}
+                    <td>
+                      <span className="tag">{e.category}</span>
+                    </td>
+                    <td className="num">{money(e.amount)}</td>
+                    <td className="num">
+                      <button className="link" onClick={() => deleteEntry(e.id)}>
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </main>
+    </div>
   )
 }

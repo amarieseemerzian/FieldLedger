@@ -1,6 +1,6 @@
 # FieldLedger
 
-A full-stack expense ledger: record entries, organize them by category, and see totals at a glance.
+A full-stack job-site cost tracker for contractors: create job sites, log expenses against each one, and see running cost totals per site and per category.
 
 **Stack:** Python · FastAPI · SQLAlchemy 2 · Alembic · SQL Server (Docker) · React · TypeScript · Vite
 
@@ -60,10 +60,15 @@ Open http://localhost:5173
 | Method | Path                    | Description                     |
 | ------ | ----------------------- | ------------------------------- |
 | GET    | `/api/health`           | Health check                    |
-| GET    | `/api/entries`          | List entries (`?category=`, `?limit=`, `?offset=`) |
-| GET    | `/api/entries/summary`  | Totals and counts per category  |
+| GET    | `/api/job-sites`        | List job sites with cost totals (`?status=active` or `?status=completed`) |
+| GET    | `/api/job-sites/{id}`   | Get one job site                |
+| POST   | `/api/job-sites`        | Create a job site (names are unique) |
+| PUT    | `/api/job-sites/{id}`   | Update a job site / mark it completed |
+| DELETE | `/api/job-sites/{id}`   | Delete a job site (only if it has no expenses) |
+| GET    | `/api/entries`          | List expenses (`?job_site_id=`, `?category=`, `?limit=`, `?offset=`) |
+| GET    | `/api/entries/summary`  | Totals per category (`?job_site_id=`) |
 | GET    | `/api/entries/{id}`     | Get one entry                   |
-| POST   | `/api/entries`          | Create an entry                 |
+| POST   | `/api/entries`          | Log an expense against a job site |
 | PUT    | `/api/entries/{id}`     | Update an entry                 |
 | DELETE | `/api/entries/{id}`     | Delete an entry                 |
 
