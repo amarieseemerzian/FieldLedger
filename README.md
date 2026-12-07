@@ -25,10 +25,12 @@ React (Vite, :5173)  ──/api──►  FastAPI (:8000)  ──SQLAlchemy/pyod
 
 **1. Start the database**
 
+Copy `.env.example` to `.env` and set `MSSQL_SA_PASSWORD` to a password of your own. Use at least 8 letters and digits, with both upper and lower case. `.env` is gitignored, so the password never gets committed.
+
 ```bash
+copy .env.example .env          # macOS/Linux: cp .env.example .env
 docker compose up -d db
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'FieldLedger!Dev2026' -C \
-  -Q "CREATE DATABASE fieldledger; CREATE DATABASE fieldledger_test;"
+docker compose exec db bash -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "CREATE DATABASE fieldledger; CREATE DATABASE fieldledger_test;"'
 ```
 
 **2. Run the backend**
@@ -39,6 +41,7 @@ python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 copy .env.example .env          # macOS/Linux: cp .env.example .env
+#   then put the same password from the root .env into DATABASE_URL
 alembic upgrade head
 uvicorn app.main:app --reload
 ```

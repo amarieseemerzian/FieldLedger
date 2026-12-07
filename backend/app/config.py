@@ -4,10 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = (
-        "mssql+pyodbc://sa:FieldLedger%21Dev2026@localhost:1433/fieldledger"
-        "?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
-    )
+    # Set in backend/.env (see .env.example); there is no default so no password lives in code.
+    database_url: str
     cors_origins: list[str] = ["http://localhost:5173"]
 
 
