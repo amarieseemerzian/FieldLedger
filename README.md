@@ -1,6 +1,6 @@
 # FieldLedger
 
-A full-stack job-site cost tracker for contractors: create job sites, log expenses against each one, and see running cost totals per site and per category.
+A full-stack job-site cost tracker for contractors: create job sites, log expenses against each one, and see running cost totals per site and per category. Keep a directory of the workers, clients, and vendors involved, assign them to job sites, and see what was paid to each person.
 
 **Stack:** Python · FastAPI · SQLAlchemy 2 · Alembic · SQL Server (Docker) · React · TypeScript · Vite
 
@@ -65,10 +65,18 @@ Open http://localhost:5173
 | POST   | `/api/job-sites`        | Create a job site (names are unique) |
 | PUT    | `/api/job-sites/{id}`   | Update a job site / mark it completed |
 | DELETE | `/api/job-sites/{id}`   | Delete a job site (only if it has no expenses) |
-| GET    | `/api/entries`          | List expenses (`?job_site_id=`, `?category=`, `?limit=`, `?offset=`) |
+| GET    | `/api/job-sites/{id}/people` | People on a job site, with their role and what was paid to them there |
+| PUT    | `/api/job-sites/{id}/people` | Add a person to a job site, or change their role (`{"person_id", "role"}`) |
+| DELETE | `/api/job-sites/{id}/people/{person_id}` | Remove a person from a job site |
+| GET    | `/api/people`           | List workers, clients, and vendors with total paid and their sites (`?kind=`, `?job_site_id=`) |
+| GET    | `/api/people/{id}`      | Get one person                  |
+| POST   | `/api/people`           | Add a person (`kind` is `worker`, `client`, or `vendor`) |
+| PUT    | `/api/people/{id}`      | Update a person                 |
+| DELETE | `/api/people/{id}`      | Delete a person (only if no expenses are linked to them) |
+| GET    | `/api/entries`          | List expenses (`?job_site_id=`, `?person_id=`, `?category=`, `?limit=`, `?offset=`) |
 | GET    | `/api/entries/summary`  | Totals per category (`?job_site_id=`) |
 | GET    | `/api/entries/{id}`     | Get one entry                   |
-| POST   | `/api/entries`          | Log an expense against a job site |
+| POST   | `/api/entries`          | Log an expense against a job site, optionally paid to a person (`person_id`) |
 | PUT    | `/api/entries/{id}`     | Update an entry                 |
 | DELETE | `/api/entries/{id}`     | Delete an entry                 |
 

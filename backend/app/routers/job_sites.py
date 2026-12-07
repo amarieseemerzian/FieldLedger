@@ -7,13 +7,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Entry, JobSite
+from app.models import Entry, JobSite, Person, SitePerson
 from app.schemas import (
     JobSiteCreate,
     JobSiteRead,
     JobSiteStatus,
     JobSiteUpdate,
     JobSiteWithTotals,
+    PersonRead,
+    SitePersonCreate,
+    SitePersonRead,
 )
 
 router = APIRouter(prefix="/api/job-sites", tags=["job sites"])
@@ -106,4 +109,63 @@ def delete_job_site(site_id: int, db: DbSession):
             "This job site has expenses. Delete them first, or mark the site completed.",
         )
     db.delete(site)
+    db.commit()
+
+
+# ---- People on a job site ----------------------------------------------------
+
+
+@router.get("/{site_id}/people", response_model=list[SitePersonRead])
+def list_site_people(site_id: int, db: DbSession):
+    _get_or_404(db, site_id)
+    totals = (
+        select(
+            Entry.person_id,
+            func.sum(Entry.amount).label("total_paid"),
+            func.count(Entry.id).label("entry_count"),
+        )
+        .where(Entry.job_site_id == site_id, Entry.person_id.is_not(None))
+        .group_by(Entry.person_id)
+        .subquery()
+    )
+    stmt = (
+        select(SitePerson, Person, totals.c.total_paid, totals.c.entry_count)
+        .join(Person, Person.id == SitePerson.person_id)
+        .outerjoin(totals, totals.c.person_id == Person.id)
+        .where(SitePerson.job_site_id == site_id)
+        .order_by(Person.kind, Person.name)
+    )
+    return [
+        SitePersonRead(
+            person=PersonRead.model_validate(person),
+            role=link.role,
+            total_paid=total or Decimal("0.00"),
+            entry_count=count or 0,
+        )
+        for link, person, total, count in db.execute(stmt)
+    ]
+
+
+@router.put("/{site_id}/people", status_code=status.HTTP_204_NO_CONTENT)
+def add_site_person(site_id: int, payload: SitePersonCreate, db: DbSession):
+    """Adds a person to a job site, or updates their role if they're already on it."""
+    _get_or_404(db, site_id)
+    if db.get(Person, payload.person_id) is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Person {payload.person_id} does not exist"
+        )
+    link = db.get(SitePerson, (site_id, payload.person_id))
+    if link is None:
+        db.add(SitePerson(job_site_id=site_id, person_id=payload.person_id, role=payload.role))
+    else:
+        link.role = payload.role
+    db.commit()
+
+
+@router.delete("/{site_id}/people/{person_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_site_person(site_id: int, person_id: int, db: DbSession):
+    link = db.get(SitePerson, (site_id, person_id))
+    if link is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That person isn't on this job site")
+    db.delete(link)
     db.commit()

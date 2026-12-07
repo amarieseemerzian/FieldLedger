@@ -6,12 +6,21 @@ interface Props {
   sites: JobSite[]
   selectedId: number | null
   onSelect: (id: number | null) => void
+  peopleOpen: boolean
+  onOpenPeople: () => void
   onCreate: (data: JobSiteInput) => Promise<boolean>
 }
 
 const emptySite: JobSiteInput = { name: '', client: '', address: '', status: 'active' }
 
-export default function JobSiteList({ sites, selectedId, onSelect, onCreate }: Props) {
+export default function JobSiteList({
+  sites,
+  selectedId,
+  onSelect,
+  peopleOpen,
+  onOpenPeople,
+  onCreate,
+}: Props) {
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState<JobSiteInput>(emptySite)
   const [saving, setSaving] = useState(false)
@@ -73,7 +82,7 @@ export default function JobSiteList({ sites, selectedId, onSelect, onCreate }: P
       <ul className="site-list">
         <li>
           <button
-            className={`site-item ${selectedId === null ? 'selected' : ''}`}
+            className={`site-item ${!peopleOpen && selectedId === null ? 'selected' : ''}`}
             onClick={() => onSelect(null)}
           >
             <span className="site-name">All sites</span>
@@ -83,7 +92,7 @@ export default function JobSiteList({ sites, selectedId, onSelect, onCreate }: P
         {sites.map((site) => (
           <li key={site.id}>
             <button
-              className={`site-item ${selectedId === site.id ? 'selected' : ''}`}
+              className={`site-item ${!peopleOpen && selectedId === site.id ? 'selected' : ''}`}
               onClick={() => onSelect(site.id)}
             >
               <span className="site-name">
@@ -99,6 +108,13 @@ export default function JobSiteList({ sites, selectedId, onSelect, onCreate }: P
       {sites.length === 0 && !adding && (
         <p className="muted small">Add your first job site to start tracking expenses.</p>
       )}
+
+      <div className="sidebar-header">
+        <h2>Directory</h2>
+      </div>
+      <button className={`nav-item ${peopleOpen ? 'selected' : ''}`} onClick={onOpenPeople}>
+        People
+      </button>
     </aside>
   )
 }

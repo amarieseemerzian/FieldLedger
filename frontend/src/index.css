@@ -79,7 +79,7 @@ h2 { margin-top: 0; font-size: 1.05rem; }
 /* ---- Forms & buttons ---- */
 .entry-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0.5rem; }
 .entry-form .site-select { grid-column: 1 / -1; }
-.entry-form .notes { grid-column: 1 / 4; }
+.entry-form .notes { grid-column: span 2; }
 input, select, button { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; }
 input, select { border: 1px solid var(--border); background: white; }
 button { background: var(--accent); color: white; border: none; cursor: pointer; }
@@ -87,6 +87,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 button.secondary { background: white; color: #1f2933; border: 1px solid var(--border); }
 button.danger { background: white; color: var(--danger); border: 1px solid #f5c2c0; }
 button.link { background: none; color: var(--danger); padding: 0; }
+button.link.accent { color: var(--accent); }
 .small-btn { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
 
 /* ---- Table ---- */
@@ -95,8 +96,30 @@ th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(
 th { font-size: 0.8rem; text-transform: uppercase; color: #6b7785; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tag { background: var(--accent-soft); color: var(--accent); padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.85rem; }
+.tag-link { border: none; cursor: pointer; margin: 0 0.25rem 0.25rem 0; }
+.tag-link:hover { background: var(--accent); color: white; }
+
+/* ---- People ---- */
+.panel-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+.panel-header h2 { margin: 0; }
+.person-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 0.5rem; margin-bottom: 1rem; }
+.person-form > * { min-width: 0; }
+.panel > .person-form:last-child { margin-bottom: 0; }
+.page-header.spaced { margin-bottom: 1.5rem; }
+.assign-form { display: grid; grid-template-columns: 2fr 1.5fr auto; gap: 0.5rem; margin-bottom: 1rem; }
+.kind { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.15rem 0.45rem; border-radius: 4px; }
+.kind-worker { background: #e3f0fb; color: #1d5b8f; }
+.kind-client { background: #e6f4ea; color: #276738; }
+.kind-vendor { background: #f3eafc; color: #5f3a8a; }
+.filters { display: flex; gap: 0.35rem; }
+.chip { background: white; color: #1f2933; border: 1px solid var(--border); padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.85rem; }
+.chip.selected { background: var(--accent); color: white; border-color: var(--accent); }
+.nav-item { width: 100%; text-align: left; background: transparent; color: inherit; border-radius: 6px; }
+.nav-item:hover { background: #323f4b; }
+.nav-item.selected { background: var(--accent); color: white; }
 
 @media (max-width: 800px) {
+  .person-form, .assign-form { grid-template-columns: 1fr; }
   .layout { grid-template-columns: 1fr; }
   .content { padding: 1.25rem 1rem 3rem; }
   .entry-form { grid-template-columns: 1fr; }
